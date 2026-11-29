@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ro" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClassChat — Intră în grupul clasei</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <!-- ECRAN DE LOGIN / REGISTER -->
+  <div class="auth-shell" id="authShell">
+    <section class="auth-left">
+      <div class="auth-topbar">
+        <div class="brand">
+          <div class="brand-mark"><i data-lucide="message-square"></i></div>
+          <span class="brand-name">ClassChat</span>
+        </div>
+      </div>
+
+      <div class="auth-content">
+        <div class="auth-heading">
+          <h1 id="authTitle">Bine ai revenit</h1>
+          <p id="authSubtitle">Conectează-te ca să intri în discuția colegilor tăi.</p>
+        </div>
+
+        <div class="saved-accounts" id="savedAccountsWrap">
+          <span class="micro-label">Conturi pe acest dispozitiv</span>
+          <div class="saved-chips" id="savedChips"></div>
+        </div>
+
+        <div class="mode-tabs">
+          <button type="button" class="mode-tab active" id="tabLogin" onclick="switchMode('login')">Intră în cont</button>
+          <button type="button" class="mode-tab" id="tabRegister" onclick="switchMode('register')">Creează cont</button>
+        </div>
+
+        <div class="form-alert" id="formAlert"></div>
+
+        <!-- LOGIN -->
+        <form id="loginForm" class="auth-form active" onsubmit="handleLogin(event)">
+          <div class="input-group">
+            <label for="loginUser">Nume de utilizator</label>
+            <div class="input-wrap">
+              <i data-lucide="user" class="input-icon"></i>
+              <input type="text" id="loginUser" placeholder="Nume de utilizator" autocomplete="username" oninput="syncLivePreview()" required />
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="loginPass">Parolă</label>
+            <div class="input-wrap">
+              <i data-lucide="lock" class="input-icon"></i>
+              <input type="password" id="loginPass" placeholder="Parolă" autocomplete="current-password" onfocus="setTypingFocus('pass')" onblur="setTypingFocus(null)" required />
+              <button type="button" class="eye-toggle" onclick="togglePass('loginPass', this)">
+                <i data-lucide="eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-options">
+            <label class="check-label">
+              <input type="checkbox" id="rememberMe" checked />
+              <span>Ține-mă minte pe dispozitiv</span>
+            </label>
+          </div>
+
+          <button type="submit" class="submit-btn">
+            <span>Intră în grup</span>
+            <i data-lucide="arrow-right"></i>
+          </button>
+        </form>
+
+        <!-- REGISTER -->
+        <form id="registerForm" class="auth-form" onsubmit="handleRegister(event)">
+          <div class="input-group">
+            <span class="micro-label">Culoare avatar</span>
+            <div class="color-dots" id="colorDots"></div>
+          </div>
+
+          <div class="input-group">
+            <label for="regUser">Alege un username</label>
+            <div class="input-wrap">
+              <i data-lucide="at-sign" class="input-icon"></i>
+              <input type="text" id="regUser" placeholder="Alege un username" minlength="3" oninput="syncLivePreview()" required />
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="regPass">Parolă</label>
+            <div class="input-wrap">
+              <i data-lucide="lock" class="input-icon"></i>
+              <input type="password" id="regPass" placeholder="Minim 4 caractere" minlength="4" oninput="evaluatePass(this.value)" onfocus="setTypingFocus('pass')" onblur="setTypingFocus(null)" required />
+              <button type="button" class="eye-toggle" onclick="togglePass('regPass', this)">
+                <i data-lucide="eye"></i>
+              </button>
+            </div>
+            <div class="pass-meter">
+              <div class="meter-bars" id="meterBars">
+                <span></span><span></span><span></span>
+              </div>
+              <small id="meterText">Alege o parolă sigură</small>
+            </div>
+          </div>
+
+          <button type="submit" class="submit-btn">
+            <span>Creează cont și intră</span>
+            <i data-lucide="arrow-right"></i>
+          </button>
+        </form>
+      </div>
+
+      <div class="auth-footer">CC v0.1</div>
+    </section>
+
+    <section class="auth-right">
+      <div class="preview-toolbar">
+        <div class="showcase-pills">
+          <button type="button" class="sc-pill active" id="scPill0" onclick="selectShowcase(0)">
+            <span>01</span> Comunitate
+          </button>
+          <button type="button" class="sc-pill" id="scPill1" onclick="selectShowcase(1)">
+            <span>02</span> Conversații
+          </button>
+        </div>
+      </div>
+
+      <div class="preview-stage">
+        <div class="showcase-wrap">
+          <div class="showcase-grid" id="showcaseGrid">
+            <article class="showcase-card active" id="scCard0" onclick="selectShowcase(0)">
+              <div class="sc-stage">
+                <span class="sc-index">01</span>
+                <div class="sc-icon-frame">
+                  <i data-lucide="users"></i>
+                </div>
+              </div>
+              <div class="sc-body">
+                <h3>Comunitate</h3>
+                <p>Creează sau fă parte din grupuri de colegi care abia așteaptă să te cunoască.</p>
+              </div>
+            </article>
+
+            <article class="showcase-card" id="scCard1" onclick="selectShowcase(1)">
+              <div class="sc-stage">
+                <span class="sc-index">02</span>
+                <div class="sc-icon-frame alt">
+                  <i data-lucide="messages-square"></i>
+                </div>
+              </div>
+              <div class="sc-body">
+                <h3>Conversații</h3>
+                <p>Poartă conversații private și rapide cu colegii pe care îi cunoști.</p>
+              </div>
+            </article>
+          </div>
+
+          <div class="showcase-status-bar" id="showcaseStatusBar">
+            <span class="online-dot"></span>
+            <span id="showcaseStatusText">Gata de conectare în ClassChat</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- APLICATIA PRINCIPALA -->
+  <div class="cc-app" id="appWorkspace" style="display: none;">
+    <aside class="cc-sidebar">
+      <div class="cc-sb-top">
+        <div class="cc-sb-logo" title="ClassChat">
+          <i data-lucide="message-square"></i>
+        </div>
+
+        <nav class="cc-sb-nav">
+          <button type="button" class="cc-sb-btn active" id="navBtnChat" onclick="switchAppPage('chat')" title="Conversații">
+            <i data-lucide="messages-square"></i>
+            <span>Conversații</span>
+          </button>
+          <button type="button" class="cc-sb-btn" id="navBtnCommunities" onclick="switchAppPage('communities')" title="Comunități">
+            <i data-lucide="users"></i>
+            <span>Comunități</span>
+          </button>
+          <button type="button" class="cc-sb-btn" id="navBtnSettings" onclick="switchAppPage('settings')" title="Setări">
+            <i data-lucide="settings"></i>
+            <span>Setări</span>
+          </button>
+          <button type="button" class="cc-sb-btn" id="navBtnMod" onclick="switchAppPage('mod')" title="Moderare" style="display:none;">
+            <i data-lucide="shield-alert"></i>
+            <span>Moderare</span>
+          </button>
+          <button type="button" class="cc-sb-btn" id="navBtnReports" onclick="switchAppPage('reports')" title="Raportări" style="display:none;">
+            <i data-lucide="flag"></i>
+            <span>Raportări</span>
+            <span class="sb-dot-badge" id="reportsBadge" style="display:none;">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="cc-sb-bottom">
+        <button type="button" class="cc-sb-avatar" id="sbUserBtn" onclick="switchAppPage('settings')" title="Profil">
+          <span id="sbAvatarLetter">N</span>
+          <span class="cc-status-dot"></span>
+        </button>
+        <button type="button" class="cc-sb-btn" onclick="logoutApp()" title="Ieși">
+          <i data-lucide="log-out"></i>
+          <span>Ieși</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="cc-main">
+      <!-- PAGINA 1: CONVERSATII -->
+      <section class="cc-page active" id="page-chat">
+        <div class="chat-split">
+          <div class="friends-pane">
+            <div class="pane-head">
+              <h2>Conversații</h2>
+            </div>
+
+            <button type="button" class="friends-dir-btn" onclick="openUsersDirectory()">
+              <i data-lucide="search" style="width:14px; height:14px;"></i>
+              <span>Caută un prieten...</span>
+            </button>
+
+            <div class="friends-list" id="friendsList"></div>
+          </div>
+
+          <div class="chat-pane" id="chatPane">
+            <div class="chat-pane-head" id="chatPaneHead"></div>
+            <div class="chat-pane-messages" id="chatPaneMessages"></div>
+            <div class="chat-typing-bar" id="chatTypingBar"></div>
+
+            <form class="chat-compose" onsubmit="sendDmMessage(event)">
+              <div class="dm-reply-preview" id="dmReplyPreview">
+                <span id="dmReplyText"></span>
+                <button type="button" onclick="cancelDmReply()"><i data-lucide="x"></i></button>
+              </div>
+              <div class="dm-img-preview" id="dmImgPreview">
+                <img id="dmImgPreviewEl" src="" alt="Preview" />
+                <button type="button" onclick="cancelDmImage()" title="Renunță la poză"><i data-lucide="x"></i></button>
+              </div>
+              <div class="chat-compose-row">
+                <input type="file" id="dmImageInput" accept="image/*,video/*" style="display:none;" onchange="handleDmFilePick(event)" />
+                <button type="button" class="attach-btn" onclick="document.getElementById('dmImageInput').click()" title="Trimite o poză">
+                  <i data-lucide="image"></i>
+                </button>
+                <input type="text" id="dmInput" placeholder="Scrie un mesaj..." autocomplete="off" />
+                <button type="submit" class="send-btn" title="Trimite">
+                  <i data-lucide="send"></i>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGINA UTILIZATORI -->
+      <section class="cc-page" id="page-users">
+        <div class="users-dir-wrap">
+          <div class="users-dir-head">
+            <div class="users-dir-title-row">
+              <button type="button" class="icon-btn" onclick="closeUsersDirectory()" title="Înapoi la conversații">
+                <i data-lucide="arrow-left"></i>
+              </button>
+              <div>
+                <h1 style="font-size: 1.4rem; font-weight: 600;">Utilizatori</h1>
+              </div>
+            </div>
+          </div>
+
+          <div class="pane-search" style="margin: 0;">
+            <i data-lucide="search"></i>
+            <input type="text" id="usersExactSearch" placeholder="Caută după numele exact..." oninput="renderUsersDirectory()" />
+          </div>
+
+          <div class="users-dir-list" id="usersDirList"></div>
+        </div>
+      </section>
+
+      <!-- PAGINA 2: COMUNITATI -->
+      <section class="cc-page" id="page-communities">
+        <div class="comm-page-wrap">
+          <div class="comm-topbar">
+            <div>
+              <h1>Comunități</h1>
+              <p>Descoperă grupuri și alătură-te discuțiilor care te interesează.</p>
+            </div>
+            <div class="comm-topbar-actions">
+              <div class="pane-search" style="margin:0; width: 240px;">
+                <i data-lucide="search"></i>
+                <input type="text" id="commSearch" placeholder="Caută comunitate..." oninput="renderCommunities()" />
+              </div>
+              <button type="button" class="submit-btn" style="width:auto; padding:9px 16px;" onclick="openCreateCommModal()">
+                <i data-lucide="plus"></i> Creează
+              </button>
+            </div>
+          </div>
+
+          <div class="comm-grid" id="communitiesGrid"></div>
+        </div>
+      </section>
+
+      <!-- PAGINA 3: SETARI -->
+      <section class="cc-page" id="page-settings">
+        <div class="settings-wrap">
+          <div class="comm-topbar" style="margin-bottom: 24px;">
+            <div>
+              <h1>Setări</h1>
+              <p>Personalizează-ți profilul, tema și comportamentul aplicației.</p>
+            </div>
+          </div>
+
+          <div class="set-grid">
+            <div class="set-card">
+              <div class="set-card-head">
+                <i data-lucide="user"></i>
+                <h3>Profilul tău</h3>
+              </div>
+
+              <div class="pfp-set-row">
+                <div class="pfp-set-preview" id="setPfpPreview"></div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <label class="cc-btn-outline" style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+                    <i data-lucide="image-plus" style="width:14px; height:14px;"></i>
+                    Încarcă poză
+                    <input type="file" id="setPfpInput" accept="image/*,video/*" style="display:none;" onchange="handleUserPfpUpload(event)" />
+                  </label>
+                  <button type="button" class="cc-btn-outline" id="removeUserPfpBtn" onclick="removeUserPfp()" style="display:none;">
+                    Elimină poza
+                  </button>
+                </div>
+              </div>
+
+              <div class="input-group">
+                <label for="setUsername">Username</label>
+                <div class="input-wrap">
+                  <i data-lucide="at-sign" class="input-icon"></i>
+                  <input type="text" id="setUsername" minlength="3" />
+                </div>
+              </div>
+
+              <div class="input-group">
+                <span class="micro-label">Culoare avatar</span>
+                <div class="color-dots" id="setColorDots"></div>
+              </div>
+
+              <div class="input-group">
+                <label for="setStatus">Status afișat</label>
+                <select id="setStatus" class="select-input" style="padding: 9px 12px;">
+                  <option value="Online">Online</option>
+                  <option value="La ore">La ore</option>
+                  <option value="În pauză">În pauză</option>
+                  <option value="Nu deranja">Nu deranja</option>
+                </select>
+              </div>
+
+              <button type="button" class="submit-btn" onclick="saveAppProfile()" style="margin-top: 6px;">
+                Salvează profilul
+              </button>
+            </div>
+
+            <div class="set-card">
+              <div class="set-card-head">
+                <i data-lucide="palette"></i>
+                <h3>Aspect & Temă</h3>
+              </div>
+
+              <div class="set-row">
+                <div>
+                  <strong>Temă</strong>
+                  <span>Obsidian Dark sau Mod Luminos</span>
+                </div>
+                <div class="seg-btns">
+                  <button type="button" id="setThemeDark" onclick="setAppTheme('dark')">Noapte</button>
+                  <button type="button" id="setThemeLight" onclick="setAppTheme('light')">Zi</button>
+                </div>
+              </div>
+
+              <div class="set-row">
+                <div>
+                  <strong>Culoare de accent</strong>
+                  <span>Contururi, butoane și evidențieri</span>
+                </div>
+                <div class="color-dots" id="setAccentDots"></div>
+              </div>
+
+              <div class="set-row">
+                <div>
+                  <strong>Densitate mesaje</strong>
+                  <span>Spațierea dintre bulele de chat</span>
+                </div>
+                <div class="seg-btns">
+                  <button type="button" id="densNormal" onclick="setAppSetting('compact', false)">Normal</button>
+                  <button type="button" id="densCompact" onclick="setAppSetting('compact', true)">Compact</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="set-card">
+              <div class="set-card-head">
+                <i data-lucide="sliders-horizontal"></i>
+                <h3>Preferințe</h3>
+              </div>
+
+              <div class="set-row">
+                <div>
+                  <strong>Sunet discret la trimitere</strong>
+                  <span>Un click fin când trimiți un mesaj</span>
+                </div>
+                <label class="cc-switch">
+                  <input type="checkbox" id="togSound" onchange="setAppSetting('sound', this.checked)" />
+                  <span></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="set-card">
+              <div class="set-card-head">
+                <i data-lucide="shield"></i>
+                <h3>Date & Sesiune</h3>
+              </div>
+
+              <div class="set-row">
+                <div>
+                  <strong>Resetează mesajele și comunitățile</strong>
+                  <span>Șterge toate conversațiile și comunitățile salvate</span>
+                </div>
+                <button type="button" class="cc-btn-outline" onclick="resetAppData()">Resetează</button>
+              </div>
+
+              <div class="set-row">
+                <div>
+                  <strong>Deconectare</strong>
+                  <span>Ieși din contul curent și revino la Login</span>
+                </div>
+                <button type="button" class="cc-btn-danger" onclick="logoutApp()">Ieși din cont</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- PAGINA MODERARE (BAN & WARN) -->
+      <section class="cc-page" id="page-mod">
+        <div class="settings-wrap">
+          <div class="comm-topbar" style="margin-bottom: 22px;">
+            <div>
+              <h1>Moderare</h1>
+              <p>Aplică interziceri și avertismente utilizatorilor.</p>
+            </div>
+          </div>
+
+          <div class="mod-grid">
+            <!-- BAN -->
+            <div class="set-card">
+              <div class="set-card-head">
+                <i data-lucide="ban"></i>
+                <h3>Interzicere (Ban)</h3>
+              </div>
+
+              <form onsubmit="applyBanAction(event)">
+                <div class="input-group">
+                  <label for="banTargetSelect">Utilizator</label>
+                  <select class="select-input" id="banTargetSelect" style="padding:9px 12px;"></select>
+                </div>
+
+                <div class="input-group">
+                  <label for="banDurationPreset">Durată</label>
+                  <select class="select-input" id="banDurationPreset" style="padding:9px 12px;" onchange="toggleCustomDuration()">
+                    <option value="1h">1 oră</option>
+                    <option value="24h">24 ore</option>
+                    <option value="7d">7 zile</option>
+                    <option value="30d">30 zile</option>
+                    <option value="permanent">Permanent</option>
+                    <option value="custom">Durată custom</option>
+                  </select>
+
+                  <div class="custom-dur-row" id="customDurRow">
+                    <input class="cc-plain-input" type="number" id="banCustomVal" min="1" value="10" />
+                    <select class="select-input" id="banCustomUnit">
+                      <option value="m">Minute</option>
+                      <option value="h">Ore</option>
+                      <option value="d">Zile</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="input-group">
+                  <label for="banReasonInput">Motiv</label>
+                  <textarea class="cc-plain-input" id="banReasonInput" rows="2" placeholder="Motivul interzicerii..." required style="resize:vertical;"></textarea>
+                </div>
+
+                <button type="submit" class="cc-btn-danger" style="width:100%; padding:10px;">
+                  Aplică Ban
+                </button>
+              </form>
+            </div>
+
+            <!-- WARN -->
+            <div class="set-card">
+              <div class="set-card-head">
+                <i data-lucide="alert-triangle"></i>
+                <h3>Avertisment (Warn)</h3>
+              </div>
+
+              <form onsubmit="applyWarnAction(event)">
+                <div class="input-group">
+                  <label for="warnTargetSelect">Utilizator</label>
+                  <select class="select-input" id="warnTargetSelect" style="padding:9px 12px;"></select>
+                </div>
+
+                <div class="input-group">
+                  <label for="warnReasonInput">Motiv</label>
+                  <textarea class="cc-plain-input" id="warnReasonInput" rows="4" placeholder="Motivul avertismentului..." required style="resize:vertical;"></textarea>
+                </div>
+
+                <button type="submit" class="submit-btn">
+                  Trimite Avertisment
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div class="set-card">
+            <div class="set-card-head">
+              <i data-lucide="users"></i>
+              <h3>Utilizatori interziși activ</h3>
+            </div>
+            <div class="mini-list" id="activeBansList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGINA RAPORTARI -->
+      <section class="cc-page" id="page-reports">
+        <div class="settings-wrap">
+          <div class="comm-topbar" style="margin-bottom: 22px;">
+            <div>
+              <h1>Raportări</h1>
+              <p>Mesajele raportate de utilizatori.</p>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px;" id="reportsList"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- POP-UP COMUNITATE -->
+  <div class="cc-modal-overlay" id="communityModal" onclick="if(event.target === this) closeCommunityModal()">
+    <div class="comm-full-modal">
+      <button type="button" class="comm-modal-close" onclick="closeCommunityModal()" title="Închide">
+        <i data-lucide="x"></i>
+      </button>
+      <div id="communityModalContent"></div>
+    </div>
+  </div>
+
+  <!-- MODAL CREARE COMUNITATE -->
+  <div class="cc-modal-overlay" id="createCommModal" onclick="if(event.target === this) closeCreateCommModal()">
+    <div class="cc-small-modal">
+      <div class="pane-head" style="padding: 0 0 14px; border-bottom: 1px solid var(--border); margin-bottom: 16px;">
+        <h3>Creează o comunitate</h3>
+        <button type="button" class="icon-btn" onclick="closeCreateCommModal()"><i data-lucide="x"></i></button>
+      </div>
+      <form onsubmit="createCommunity(event)">
+        <div class="input-group">
+          <label for="newCommName">Numele comunității</label>
+          <input class="cc-plain-input" type="text" id="newCommName" placeholder="Numele comunității" required />
+        </div>
+        <div class="input-group">
+          <label for="newCommCat">Categorie</label>
+          <input class="cc-plain-input" type="text" id="newCommCat" placeholder="Categorie" required />
+        </div>
+        <div class="input-group">
+          <label for="newCommDesc">Descriere</label>
+          <textarea class="cc-plain-input" id="newCommDesc" rows="3" placeholder="Despre ce se vorbește aici..." required style="resize: vertical;"></textarea>
+        </div>
+        <button type="submit" class="submit-btn">Creează comunitatea</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL RAPORTARE MESAJ -->
+  <div class="cc-modal-overlay" id="reportModal" onclick="if(event.target === this) closeReportModal()">
+    <div class="cc-small-modal" style="width: min(490px, 100%);">
+      <div class="pane-head" style="padding: 0 0 14px; border-bottom: 1px solid var(--border); margin-bottom: 14px;">
+        <h3>Raportează</h3>
+        <button type="button" class="icon-btn" onclick="closeReportModal()"><i data-lucide="x"></i></button>
+      </div>
+
+      <form onsubmit="submitUserReport(event)">
+        <div class="input-group">
+          <label>Selectează mesajele (obligatoriu)</label>
+          <div class="report-msg-picker" id="reportMsgPicker"></div>
+        </div>
+
+        <div class="input-group">
+          <label for="reportReasonSelect">Motiv (obligatoriu)</label>
+          <select class="select-input" id="reportReasonSelect" style="padding:9px 12px;" required>
+            <option value="">Alege motivul...</option>
+            <option value="Limbaj vulgar sau jigniri">Limbaj vulgar sau jigniri</option>
+            <option value="Hărțuire">Hărțuire</option>
+            <option value="Spam">Spam</option>
+            <option value="Conținut nepotrivit">Conținut nepotrivit</option>
+            <option value="Alt motiv">Alt motiv</option>
+          </select>
+        </div>
+
+        <div class="input-group">
+          <label for="reportDescInput">Descriere (opțional)</label>
+          <textarea class="cc-plain-input" id="reportDescInput" rows="2" placeholder="Detalii suplimentare..." style="resize:vertical;"></textarea>
+        </div>
+
+        <button type="submit" class="cc-btn-danger" style="width:100%; padding:10px;">
+          Trimite raportarea
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ECRAN BAN (STIL ROBLOX / TIKTOK) -->
+  <div class="sanction-screen" id="ccBanScreen">
+    <div class="sanction-box">
+      <div class="sanction-head">
+        <i data-lucide="ban" style="color: var(--danger); width:22px; height:22px;"></i>
+        <h2 id="banScreenTitle">Cont suspendat</h2>
+      </div>
+      <div class="sanction-rows">
+        <div class="sanction-field">
+          <span>Utilizator</span>
+          <strong id="banScreenUser"></strong>
+        </div>
+        <div class="sanction-field">
+          <span>Durată</span>
+          <strong id="banScreenDuration"></strong>
+        </div>
+        <div class="sanction-field" id="banScreenExpiresRow" style="display:none;">
+          <span>Expiră la</span>
+          <strong id="banScreenExpires"></strong>
+        </div>
+        <div class="sanction-field">
+          <span>Motiv</span>
+          <strong id="banScreenReason"></strong>
+        </div>
+      </div>
+      <button type="button" class="cc-btn-outline" style="width:100%; padding:10px;" onclick="exitFromBanScreen()">
+        Ieși din cont
+      </button>
+    </div>
+  </div>
+
+  <!-- ECRAN WARN -->
+  <div class="sanction-screen" id="ccWarnScreen">
+    <div class="sanction-box">
+      <div class="sanction-head">
+        <i data-lucide="alert-triangle" style="color: var(--warn); width:22px; height:22px;"></i>
+        <h2>Avertisment</h2>
+      </div>
+      <div class="sanction-rows">
+        <div class="sanction-field">
+          <span>Utilizator</span>
+          <strong id="warnScreenUser"></strong>
+        </div>
+        <div class="sanction-field">
+          <span>Motiv</span>
+          <strong id="warnScreenReason"></strong>
+        </div>
+      </div>
+      <button type="button" class="submit-btn" onclick="acknowledgeWarn()">
+        Am înțeles!
+      </button>
+    </div>
+  </div>
+
+  <div class="cc-toast" id="ccToast"></div>
+
+  <script src="db.js"></script>
+  <script src="script.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
